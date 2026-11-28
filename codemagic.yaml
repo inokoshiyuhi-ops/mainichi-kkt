@@ -1,0 +1,37 @@
+workflows:
+  ios-release:
+    name: マイニチKKT iOS
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: asc_key   # Codemagicに登録するApp Store Connect APIキーの名前
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.yuhiinokoshi.mainichi.kkt
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Unpack project
+        script: unzip -o app.zip -x codemagic.yaml
+      - name: Install
+        script: npm ci
+      - name: Sync Capacitor
+        script: npx cap sync ios
+      - name: Use signing profiles
+        script: xcode-project use-profiles
+      - name: Set build number
+        script: |
+          cd ios/App
+          agvtool new-version -all $(($BUILD_NUMBER + 1))
+      - name: Build ipa
+        script: |
+          xcode-project build-ipa \
+            --project "ios/App/App.xcodeproj" \
+            --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
